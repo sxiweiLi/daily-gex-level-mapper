@@ -1,0 +1,32 @@
+# Fly.io config for the GEX Level Drawer.
+# `app` must be globally unique — change it, or let `fly launch` set it for you.
+app = "gex-level-drawer"
+primary_region = "iad"   # US-East (Ashburn), close to US market data
+
+[build]
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Scale to zero when idle to keep it cheap; first request after idle cold-starts
+  # in a few seconds. Set min_machines_running = 1 to keep it always warm.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 40
+    hard_limit = 60
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  # pandas + scipy + a 14k-contract chain need headroom; 256mb risks OOM.
+  memory = "512mb"

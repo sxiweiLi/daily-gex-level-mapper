@@ -83,13 +83,21 @@ def fetch_chain(ticker: str, cache_dir: str = "cache", refresh: bool = False) ->
     if not t:
         raise GexError("Empty ticker.")
 
-    os.makedirs(cache_dir, exist_ok=True)
     today = datetime.now(ET).strftime("%Y%m%d")
     cache_path = os.path.join(cache_dir, f"{t}_{today}.json")
 
+    # Caching is best-effort: an ephemeral/read-only host filesystem must not break a fetch.
+    try:
+        os.makedirs(cache_dir, exist_ok=True)
+    except OSError:
+        pass
+
     if not refresh and os.path.exists(cache_path):
-        with open(cache_path, "r", encoding="utf-8") as fh:
-            return {"raw": json.load(fh), "from_cache": True, "cache_path": cache_path}
+        try:
+            with open(cache_path, "r", encoding="utf-8") as fh:
+                return {"raw": json.load(fh), "from_cache": True, "cache_path": cache_path}
+        except (OSError, ValueError):
+            pass  # corrupt/unreadable cache -> fall through and re-fetch
 
     url = CBOE_URL.format(symbol=_cboe_symbol(ticker))
     try:
@@ -116,8 +124,11 @@ def fetch_chain(ticker: str, cache_dir: str = "cache", refresh: bool = False) ->
     except ValueError as exc:
         raise GexError(f"CBOE response was not valid JSON for {t}.") from exc
 
-    with open(cache_path, "w", encoding="utf-8") as fh:
-        json.dump(raw, fh)
+    try:
+        with open(cache_path, "w", encoding="utf-8") as fh:
+            json.dump(raw, fh)
+    except OSError:
+        pass  # couldn't write cache (read-only FS) -> serve the live data anyway
 
     return {"raw": raw, "from_cache": False, "cache_path": cache_path}
 
