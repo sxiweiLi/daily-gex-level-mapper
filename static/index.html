@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GEX Level Drawer</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">Γ</span>
+    <div>
+      <h1>GEX Level Drawer</h1>
+      <p class="sub">Premarket dealer gamma exposure — CBOE delayed quotes</p>
+    </div>
+  </div>
+  <div class="data-stamp" id="dataStamp"></div>
+</header>
+
+<section class="controls">
+  <div class="ctrl ticker-ctrl">
+    <label>Ticker</label>
+    <div class="ticker-row">
+      <input id="tickerInput" type="text" value="SPX" autocomplete="off" spellcheck="false" />
+      <button id="loadBtn" class="primary">Load</button>
+      <button id="refreshBtn" class="ghost" title="Force re-fetch from CBOE (ignore today's cache)">↻</button>
+    </div>
+    <div class="presets" id="presets">
+      <button data-t="SPX">SPX</button>
+      <button data-t="SPY">SPY</button>
+      <button data-t="QQQ">QQQ</button>
+      <button data-t="NDX">NDX</button>
+      <button data-t="RUT">RUT</button>
+      <button data-t="VIX">VIX</button>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <label>DTE filter</label>
+    <div class="seg" id="dteSeg">
+      <button data-dte="0">0DTE</button>
+      <button data-dte="1">1</button>
+      <button data-dte="5" class="active">5</button>
+      <button data-dte="all">All</button>
+    </div>
+  </div>
+
+  <div class="ctrl spot-ctrl">
+    <label>
+      <input type="checkbox" id="useSpot" />
+      Override spot (recompute BS gamma)
+    </label>
+    <div class="spot-row">
+      <input id="spotInput" type="number" step="0.01" disabled />
+      <input id="spotSlider" type="range" disabled />
+    </div>
+    <div class="spot-hint" id="spotHint">Using CBOE prior close — check the box to scrub a live premarket price.</div>
+  </div>
+</section>
+
+<div id="status" class="status"></div>
+
+<main id="results" class="results hidden">
+  <div class="regime" id="regimeBanner"></div>
+
+  <section class="cards" id="levelCards"></section>
+
+  <section class="panel chart-panel">
+    <div class="panel-head">
+      <h2>GEX by strike</h2>
+      <span class="legend">
+        <i class="sw call"></i> call γ &nbsp; <i class="sw put"></i> put γ &nbsp;
+        <i class="ln spot"></i> spot &nbsp; <i class="ln cw"></i> call wall &nbsp;
+        <i class="ln pw"></i> put wall &nbsp; <i class="ln flip"></i> flip
+      </span>
+    </div>
+    <div class="chart-wrap"><canvas id="gexChart"></canvas></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Top 10 strikes by |GEX|</h2></div>
+    <table class="gex-table" id="topTable">
+      <thead>
+        <tr><th>#</th><th>Strike</th><th>Net $Bn</th><th>Call</th><th>Put</th><th>Dist %</th><th>Side</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <footer class="caveats" id="caveats"></footer>
+</main>
+
+<script src="/static/vendor/chart.umd.js"></script>
+<script src="/static/vendor/chartjs-plugin-annotation.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
